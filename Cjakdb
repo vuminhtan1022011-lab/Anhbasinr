@@ -1,0 +1,177 @@
+--// SERVICES
+local player = game.Players.LocalPlayer
+local RS = game:GetService("ReplicatedStorage")
+
+local remote = RS:WaitForChild("AbilitySystem")
+	:WaitForChild("Remotes")
+	:WaitForChild("RequestAbility")
+
+--// UI
+local gui = Instance.new("ScreenGui", game.CoreGui)
+
+local frame = Instance.new("Frame", gui)
+frame.Size = UDim2.new(0,200,0,210)
+frame.Position = UDim2.new(0.5,-100,0.5,-105)
+frame.BackgroundColor3 = Color3.fromRGB(25,25,25)
+frame.Active = true
+frame.Draggable = true
+
+local openBtn = Instance.new("TextButton", gui)
+openBtn.Size = UDim2.new(0,50,0,50)
+openBtn.Position = UDim2.new(1,-60,0.5,-25)
+openBtn.Text = "â¡"
+openBtn.BackgroundColor3 = Color3.fromRGB(120,0,255)
+openBtn.TextColor3 = Color3.new(1,1,1)
+
+local function btn(txt,y)
+	local b = Instance.new("TextButton", frame)
+	b.Size = UDim2.new(1,-10,0,25)
+	b.Position = UDim2.new(0,5,0,y)
+	b.Text = txt
+	b.BackgroundColor3 = Color3.fromRGB(60,60,60)
+	b.TextColor3 = Color3.new(1,1,1)
+	return b
+end
+
+local toggle = btn("Táº®T",5)
+local saveBtn = btn("LÆ¯U TOOL",35)
+local deleteBtn = btn("XOĂ TOOL",65)
+
+local comboBox = Instance.new("TextBox", frame)
+comboBox.Size = UDim2.new(1,-10,0,20)
+comboBox.Position = UDim2.new(0,5,0,95)
+comboBox.PlaceholderText = "ChiĂªu vd: 2-2-5"
+
+local infoBox = Instance.new("TextLabel", frame)
+infoBox.Size = UDim2.new(1,-10,0,70)
+infoBox.Position = UDim2.new(0,5,0,120)
+infoBox.BackgroundColor3 = Color3.fromRGB(40,40,40)
+infoBox.TextColor3 = Color3.new(1,1,1)
+infoBox.TextWrapped = true
+infoBox.Text = "Sáºµn sĂ ng..."
+
+--// DATA
+local running = false
+local toolData = {}
+
+-- đŸ”¥ QUEUE SYSTEM
+local queue = {}
+local processing = false
+
+--// FUNC
+local function log(text)
+	infoBox.Text = text
+end
+
+local function getTool()
+	local char = player.Character
+	return char and char:FindFirstChildOfClass("Tool")
+end
+
+local function useSkill(id)
+	remote:FireServer(id)
+end
+
+local function parseCombo(text)
+	local t = {}
+	for n in string.gmatch(text,"%d+") do
+		table.insert(t,tonumber(n))
+	end
+	return t
+end
+
+-- đŸ”¥ PROCESS QUEUE (Ă©p thá»© tá»±)
+local function processQueue()
+	if processing then return end
+	processing = true
+
+	while #queue > 0 do
+		local skill = table.remove(queue,1)
+
+		useSkill(skill)
+
+		-- delay á»•n Ä‘á»‹nh Ä‘á»ƒ server nháº­n Ä‘Ăºng thá»© tá»±
+		task.wait(0.13)
+	end
+
+	processing = false
+end
+
+-- đŸ”¥ ADD COMBO TO QUEUE
+local function runCombo(data)
+	-- thĂªm toĂ n bá»™ combo vĂ o hĂ ng Ä‘á»£i
+	for _,skill in ipairs(data.combo) do
+		table.insert(queue, skill)
+	end
+
+	processQueue()
+
+	-- nghá»‰ giá»¯a combo (trĂ¡nh spam F)
+	task.wait(0.2)
+end
+
+--// LOOP
+task.spawn(function()
+	while true do
+		if running then
+			local tool = getTool()
+			
+			if tool and toolData[tool.Name] then
+				log("â–¶ Äang cháº¡y: "..tool.Name)
+				runCombo(toolData[tool.Name])
+			else
+				task.wait(0.2)
+			end
+		else
+			task.wait(0.1)
+		end
+	end
+end)
+
+--// SAVE
+saveBtn.MouseButton1Click:Connect(function()
+	local tool = getTool()
+	if tool then
+		local combo = parseCombo(comboBox.Text)
+		
+		if #combo > 0 then
+			toolData[tool.Name] = {combo = combo}
+			log("âœ… ÄĂ£ lÆ°u: "..tool.Name)
+		else
+			log("âŒ Combo sai")
+		end
+	else
+		log("âŒ ChÆ°a cáº§m tool")
+	end
+end)
+
+--// DELETE
+deleteBtn.MouseButton1Click:Connect(function()
+	local tool = getTool()
+	if tool and toolData[tool.Name] then
+		toolData[tool.Name] = nil
+		log("đŸ—‘ ÄĂ£ xoĂ¡: "..tool.Name)
+	else
+		log("âŒ KhĂ´ng cĂ³ tool")
+	end
+end)
+
+--// TOGGLE RUN
+toggle.MouseButton1Click:Connect(function()
+	running = not running
+	
+	if running then
+		toggle.Text = "Báº¬T"
+		toggle.BackgroundColor3 = Color3.fromRGB(50,200,50)
+		log("â–¶ Äang cháº¡y...")
+	else
+		toggle.Text = "Táº®T"
+		toggle.BackgroundColor3 = Color3.fromRGB(200,50,50)
+		log("â¹ ÄĂ£ dá»«ng")
+	end
+end)
+
+--// TOGGLE UI
+openBtn.MouseButton1Click:Connect(function()
+	frame.Visible = not frame.Visible
+end)
